@@ -8,6 +8,7 @@ Aplicación móvil para gestionar el mantenimiento de tu vehículo, construida c
 - [npm](https://www.npmjs.com/) o [yarn](https://yarnpkg.com/)
 - [Expo CLI](https://docs.expo.dev/get-started/installation/)
 - Cuenta en [Supabase](https://supabase.com/)
+- [Supabase CLI](https://supabase.com/docs/guides/cli)
 - (Opcional) [Expo Go](https://expo.dev/client) en tu dispositivo móvil
 
 ## Instalación
@@ -94,83 +95,21 @@ Contenido:
 <p><a href="{{ .ConfirmationURL }}">Restablecer Contraseña</a></p>
 ```
 
-### 5. Configurar tabla de perfiles de usuario (Opcional)
+### 5. Usar migrations (recomendado)
 
-Si deseas almacenar información adicional de los usuarios, ejecuta el siguiente SQL en el **SQL Editor** de Supabase:
+Este proyecto usa migrations versionadas en `supabase/migrations/`. Para aplicar el esquema:
 
-```sql
--- Crear tabla de perfiles
-CREATE TABLE public.profiles (
-  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
-  email TEXT,
-  full_name TEXT,
-  avatar_url TEXT,
-  role TEXT DEFAULT 'user' CHECK (role IN ('user', 'admin', 'premium')),
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+```bash
+# Local (incluye supabase start)
+supabase start
+supabase db reset
 
--- Habilitar RLS (Row Level Security)
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-
--- Política: Los usuarios pueden ver su propio perfil
-CREATE POLICY "Users can view own profile"
-  ON public.profiles
-  FOR SELECT
-  USING (auth.uid() = id);
-
--- Política: Los usuarios pueden actualizar su propio perfil
-CREATE POLICY "Users can update own profile"
-  ON public.profiles
-  FOR UPDATE
-  USING (auth.uid() = id);
-
--- Política: Los admins pueden ver todos los perfiles
-CREATE POLICY "Admins can view all profiles"
-  ON public.profiles
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.profiles
-      WHERE id = auth.uid() AND role = 'admin'
-    )
-  );
-
--- Función para crear perfil automáticamente al registrarse
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.profiles (id, email, full_name)
-  VALUES (
-    NEW.id,
-    NEW.email,
-    NEW.raw_user_meta_data->>'full_name'
-  );
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
--- Trigger para ejecutar la función al crear usuario
-CREATE OR REPLACE TRIGGER on_auth_user_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW
-  EXECUTE FUNCTION public.handle_new_user();
-
--- Función para actualizar el timestamp de updated_at
-CREATE OR REPLACE FUNCTION public.handle_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
--- Trigger para actualizar updated_at automáticamente
-CREATE TRIGGER on_profile_updated
-  BEFORE UPDATE ON public.profiles
-  FOR EACH ROW
-  EXECUTE FUNCTION public.handle_updated_at();
+# Remoto (hosteado)
+supabase link --project-ref <project_ref>
+supabase db push
 ```
+
+La migration inicial vive en `supabase/migrations/20251221000000_init.sql`.
 
 ### 6. Configurar roles de usuario
 
@@ -179,7 +118,7 @@ Los roles disponibles son:
 - `admin`: Administrador con acceso completo
 - `premium`: Usuario con funciones premium
 
-#### Cambiar rol de un usuario (desde SQL Editor)
+#### Cambiar rol de un usuario (SQL)
 
 ```sql
 -- Cambiar un usuario a admin
@@ -196,7 +135,7 @@ WHERE email = 'usuario@ejemplo.com';
 #### Crear un usuario admin inicial
 
 1. Registra un usuario normalmente desde la app
-2. Ve al **SQL Editor** en Supabase y ejecuta:
+2. Ejecuta el SQL anterior (puede ser en SQL Editor o desde cualquier cliente)
 
 ```sql
 UPDATE public.profiles
@@ -280,6 +219,10 @@ my-super-app/
 | `npm run android` | Ejecuta en emulador Android |
 | `npm run web` | Ejecuta en navegador web |
 | `npm run lint` | Ejecuta el linter |
+
+## Recrear Supabase (si borras el proyecto hosteado)
+
+Consulta el flujo completo en `docs/infra/supabase-setup.md`.
 
 ## Solución de Problemas
 

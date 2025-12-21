@@ -17,6 +17,11 @@
 - Kebab-case file names (`auth-button.tsx`, `forgot-password.tsx`); route groups in `(group)` folders.
 - Import from the repo root with `@/` (configured in `tsconfig.json`).
 
+## Language
+- User interaction: respond in the language the user uses.
+- UI copy: Spanish.
+- Code (identifiers) and comments: English.
+
 ## Code Quality Standards (Clean Code / SOLID / DRY)
 - When asked to analyze/review an existing implementation, evaluate it against **Clean Code**, **SOLID**, and **DRY** and provide concrete, actionable suggestions if the code doesn’t meet these practices.
 - Keep feedback specific: call out responsibilities (SRP), coupling/dependencies (DIP), duplication, naming/readability, and propose focused refactors (avoid “rewrite everything” recommendations).
