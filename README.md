@@ -248,7 +248,7 @@ my-super-app/
 │   │   ├── login.tsx
 │   │   ├── register.tsx
 │   │   └── forgot-password.tsx
-│   ├── (tabs)/            # Pantallas principales (tabs)
+│   ├── (app)/             # Pantallas principales (app)
 │   │   ├── _layout.tsx
 │   │   ├── index.tsx
 │   │   └── explore.tsx
@@ -323,3 +323,4 @@ Esto fuerza la posición y escala en `emulator-user.ini` y lo deja en solo lectu
 ## Licencia
 
 Este proyecto es privado y confidencial.
+

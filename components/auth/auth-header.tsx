@@ -6,7 +6,11 @@ import { AuthColors } from '@/constants/auth-theme';
 
 const HEADER_HEIGHT = 256;
 
-export function AuthHeader() {
+type AuthHeaderProps = {
+  gradientEndColor?: string;
+};
+
+export function AuthHeader({ gradientEndColor }: AuthHeaderProps) {
   return (
     <View style={styles.container}>
       <Image
@@ -15,7 +19,7 @@ export function AuthHeader() {
         contentFit="cover"
       />
       <LinearGradient
-        colors={[AuthColors.gradientStart, AuthColors.gradientEnd]}
+        colors={[AuthColors.gradientStart, gradientEndColor ?? AuthColors.gradientEnd]}
         style={styles.gradient}
       />
       <View style={styles.iconWrapper}>
