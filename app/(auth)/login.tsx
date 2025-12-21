@@ -17,6 +17,55 @@ import { AuthButton } from '@/components/auth/auth-button';
 import { AuthColors } from '@/constants/auth-theme';
 import { useAuth } from '@/context/auth-context';
 
+const normalizeEmail = (value: string) => value.trim().toLowerCase();
+
+function getLoginErrorCopy(error: Error) {
+  const message = error.message.toLowerCase();
+
+  if (
+    message.includes('invalid login credentials') ||
+    message.includes('invalid credentials')
+  ) {
+    return {
+      title: 'Error de inicio de sesión',
+      message: 'Credenciales incorrectas. Verifica tu correo y contraseña.',
+    };
+  }
+
+  if (message.includes('email not confirmed') || message.includes('not confirmed')) {
+    return {
+      title: 'Confirma tu correo',
+      message:
+        'Tu correo aún no está confirmado. Revisa tu bandeja de entrada y vuelve a intentar.',
+    };
+  }
+
+  if (message.includes('too many requests') || message.includes('rate limit')) {
+    return {
+      title: 'Demasiados intentos',
+      message: 'Espera un momento e intenta de nuevo.',
+    };
+  }
+
+  if (
+    message.includes('failed to fetch') ||
+    message.includes('network request failed') ||
+    message.includes('fetcherror')
+  ) {
+    return {
+      title: 'Sin conexión',
+      message: 'No se pudo conectar. Revisa tu internet e intenta de nuevo.',
+    };
+  }
+
+  return {
+    title: 'Error de inicio de sesión',
+    message: __DEV__
+      ? `No se pudo iniciar sesión.\n\n${error.message}`
+      : 'No se pudo iniciar sesión. Intenta de nuevo.',
+  };
+}
+
 export default function LoginScreen() {
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
@@ -26,10 +75,11 @@ export default function LoginScreen() {
 
   const validateForm = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email.trim()) {
+    if (!normalizedEmail) {
       newErrors.email = 'El correo es requerido';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       newErrors.email = 'Correo electrónico inválido';
     }
 
@@ -48,12 +98,10 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     try {
-      const { error } = await signIn(email, password);
+      const { error } = await signIn(normalizeEmail(email), password);
       if (error) {
-        Alert.alert(
-          'Error de inicio de sesión',
-          'Credenciales incorrectas. Por favor, verifica tu correo y contraseña.'
-        );
+        const copy = getLoginErrorCopy(error);
+        Alert.alert(copy.title, copy.message);
       }
     } catch {
       Alert.alert('Error', 'Ocurrió un error inesperado. Intenta de nuevo.');
@@ -125,7 +173,7 @@ export default function LoginScreen() {
                 title="Iniciar Sesión"
                 onPress={handleLogin}
                 isLoading={isLoading}
-                disabled={!email || !password}
+                disabled={!email.trim() || !password}
                 style={styles.loginButton}
               />
             </View>

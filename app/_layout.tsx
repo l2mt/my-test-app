@@ -1,20 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import 'react-native-reanimated';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import { QueryProvider } from '@/context/query-provider';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
   const { session, isLoading } = useAuth();
+  const userId = session?.user.id ?? null;
   const segments = useSegments();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const previousUserId = useRef<string | null>(null);
 
   useEffect(() => {
     if (isLoading) return;
@@ -27,6 +32,13 @@ function RootLayoutNav() {
       router.replace('/(auth)/login');
     }
   }, [session, isLoading, router, segments]);
+
+  useEffect(() => {
+    if (previousUserId.current && previousUserId.current !== userId) {
+      queryClient.clear();
+    }
+    previousUserId.current = userId;
+  }, [queryClient, userId]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -52,8 +64,10 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootLayoutNav />
-    </AuthProvider>
+    <QueryProvider>
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
+    </QueryProvider>
   );
 }
