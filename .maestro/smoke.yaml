@@ -1,0 +1,4 @@
+appId: com.example.mysuperapp # TODO: update to the real appId.
+---
+- launchApp
+- assertVisible: "Bienvenido de nuevo"
