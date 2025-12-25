@@ -8,8 +8,10 @@ import {
   ScrollView,
   Alert,
   Pressable,
+  type NativeSyntheticEvent,
+  type TextInputChangeEventData,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthInput } from '@/components/auth/auth-input';
@@ -29,6 +31,13 @@ function getLoginErrorCopy(error: Error) {
     return {
       title: 'Error de inicio de sesión',
       message: 'Credenciales incorrectas. Verifica tu correo y contraseña.',
+    };
+  }
+
+  if (message.includes('timeout')) {
+    return {
+      title: 'Tiempo de espera',
+      message: 'La solicitud tardó demasiado. Intenta de nuevo.',
     };
   }
 
@@ -68,10 +77,33 @@ function getLoginErrorCopy(error: Error) {
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (errors.email) setErrors({ ...errors, email: undefined });
+  };
+
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    if (errors.password) setErrors({ ...errors, password: undefined });
+  };
+
+  const handleEmailNativeChange = (
+    event: NativeSyntheticEvent<TextInputChangeEventData>
+  ) => {
+    handleEmailChange(event.nativeEvent.text);
+  };
+
+  const handlePasswordNativeChange = (
+    event: NativeSyntheticEvent<TextInputChangeEventData>
+  ) => {
+    handlePasswordChange(event.nativeEvent.text);
+  };
 
   const validateForm = (): boolean => {
     const newErrors: { email?: string; password?: string } = {};
@@ -94,8 +126,17 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    if (!validateForm()) return;
+    if (isLoading) {
+      console.log('[auth][login] already loading');
+      return;
+    }
 
+    if (!validateForm()) {
+      console.log('[auth][login] validation failed');
+      return;
+    }
+
+    console.log('[auth][login] submit');
     setIsLoading(true);
     try {
       const { error } = await signIn(normalizeEmail(email), password);
@@ -119,7 +160,7 @@ export default function LoginScreen() {
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           showsVerticalScrollIndicator={false}
         >
           <AuthHeader />
@@ -136,10 +177,8 @@ export default function LoginScreen() {
                 placeholder="ejemplo@correo.com"
                 icon="mail"
                 value={email}
-                onChangeText={(text) => {
-                  setEmail(text);
-                  if (errors.email) setErrors({ ...errors, email: undefined });
-                }}
+                onChangeText={handleEmailChange}
+                onChange={handleEmailNativeChange}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoComplete="email"
@@ -152,39 +191,48 @@ export default function LoginScreen() {
                   placeholder="••••••••"
                   isPassword
                   value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    if (errors.password) setErrors({ ...errors, password: undefined });
-                  }}
+                  onChangeText={handlePasswordChange}
+                  onChange={handlePasswordNativeChange}
                   autoCapitalize="none"
                   autoComplete="password"
                   error={errors.password}
                 />
-                <Link href="/(auth)/forgot-password" asChild>
-                  <Pressable style={styles.forgotPassword}>
-                    <Text style={styles.forgotPasswordText}>
-                      ¿Olvidaste tu contraseña?
-                    </Text>
-                  </Pressable>
-                </Link>
+                <Pressable
+                  style={styles.forgotPassword}
+                  onPress={() => {
+                    console.log('[auth][login] forgot password pressed');
+                    router.push('/(auth)/forgot-password');
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.forgotPasswordText}>
+                    ¿Olvidaste tu contraseña?
+                  </Text>
+                </Pressable>
               </View>
 
               <AuthButton
                 title="Iniciar Sesión"
                 onPress={handleLogin}
                 isLoading={isLoading}
-                disabled={!email.trim() || !password}
+                disabled={isLoading}
                 style={styles.loginButton}
               />
             </View>
 
             <View style={styles.registerContainer}>
               <Text style={styles.registerText}>¿No tienes cuenta? </Text>
-              <Link href="/(auth)/register" asChild>
-                <Pressable>
-                  <Text style={styles.registerLink}>Regístrate</Text>
-                </Pressable>
-              </Link>
+              <Pressable
+                onPress={() => {
+                  console.log('[auth][login] register link pressed');
+                  router.push('/(auth)/register');
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.registerLink}>Regístrate</Text>
+              </Pressable>
             </View>
           </View>
         </ScrollView>

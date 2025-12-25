@@ -2,17 +2,45 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
+type SignUpResult = {
+  data: { user: User | null; session: Session | null } | null;
+  error: Error | null;
+};
+
 type AuthContextType = {
   session: Session | null;
   user: User | null;
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const REQUEST_TIMEOUT_MS = __DEV__ ? 30000 : 15000;
+
+async function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string
+): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      reject(new Error(`${label} timeout`));
+    }, ms);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -58,13 +86,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error as Error | null };
+    try {
+      const { error } = await withTimeout(
+        supabase.auth.signInWithPassword({ email, password }),
+        REQUEST_TIMEOUT_MS,
+        'signIn'
+      );
+      return { error: error as Error | null };
+    } catch (error) {
+      if (__DEV__) {
+        console.warn('Auth signIn failed', error);
+      }
+      return { error: error as Error };
+    }
   };
 
   const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error: error as Error | null };
+    try {
+      const { data, error } = await withTimeout(
+        supabase.auth.signUp({ email, password }),
+        REQUEST_TIMEOUT_MS,
+        'signUp'
+      );
+      return { data: data ?? null, error: error as Error | null };
+    } catch (error) {
+      if (__DEV__) {
+        console.warn('Auth signUp failed', error);
+      }
+      return { data: null, error: error as Error };
+    }
   };
 
   const signOut = async () => {

@@ -5,11 +5,6 @@ import {
   ActivityIndicator,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated';
 import { AuthColors } from '@/constants/auth-theme';
 
 type AuthButtonProps = {
@@ -21,8 +16,6 @@ type AuthButtonProps = {
   style?: ViewStyle;
 };
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 export function AuthButton({
   title,
   onPress,
@@ -31,24 +24,12 @@ export function AuthButton({
   variant = 'primary',
   style,
 }: AuthButtonProps) {
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = () => {
-    scale.value = withSpring(0.98);
-  };
-
-  const handlePressOut = () => {
-    scale.value = withSpring(1);
-  };
+  const isDisabled = disabled || isLoading;
 
   if (variant === 'text') {
     return (
-      <Pressable onPress={onPress} disabled={disabled || isLoading}>
-        <Text style={[styles.textButton, disabled && styles.textButtonDisabled]}>
+      <Pressable onPress={onPress} disabled={isDisabled}>
+        <Text style={[styles.textButton, isDisabled && styles.textButtonDisabled]}>
           {title}
         </Text>
       </Pressable>
@@ -56,15 +37,13 @@ export function AuthButton({
   }
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      disabled={disabled || isLoading}
-      style={[
+      disabled={isDisabled}
+      style={({ pressed }) => [
         styles.button,
-        disabled && styles.buttonDisabled,
-        animatedStyle,
+        isDisabled && styles.buttonDisabled,
+        pressed && !isDisabled && styles.buttonPressed,
         style,
       ]}
     >
@@ -73,7 +52,7 @@ export function AuthButton({
       ) : (
         <Text style={styles.buttonText}>{title}</Text>
       )}
-    </AnimatedPressable>
+    </Pressable>
   );
 }
 
@@ -92,6 +71,10 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  buttonPressed: {
+    transform: [{ scale: 0.98 }],
+    opacity: 0.95,
   },
   buttonText: {
     color: AuthColors.textPrimary,
