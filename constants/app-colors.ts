@@ -7,6 +7,9 @@ export const AppColors = {
     textSecondary: '#6b7280',
     primary: '#137fec',
     danger: '#ef4444',
+    success: '#10b981',
+    warning: '#f59e0b',
+    surface: '#ffffff',
   },
   dark: {
     background: '#101922',
@@ -16,6 +19,9 @@ export const AppColors = {
     textSecondary: '#92adc9',
     primary: '#137fec',
     danger: '#ef4444',
+    success: '#10b981',
+    warning: '#f59e0b',
+    surface: '#19232c',
   },
 } as const;
 

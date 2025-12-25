@@ -2,8 +2,18 @@ import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
+
+if (__DEV__) {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.warn(
+      '[supabase] Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY'
+    );
+  } else {
+    console.log('[supabase] url', supabaseUrl);
+  }
+}
 
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
