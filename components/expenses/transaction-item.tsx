@@ -2,6 +2,7 @@ import { AppColors } from '@/constants/app-colors';
 import { CategoryColors } from '@/constants/category-colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { Expense } from '@/services/expenses-service';
+import { parseLocalDateString } from '@/utils/date';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -15,16 +16,24 @@ export function TransactionItem({ expense, onPress }: TransactionItemProps) {
   const theme = colorScheme === 'light' ? 'light' : 'dark';
   const colors = AppColors[theme];
 
-  const categoryColorKey = expense.category?.color_key as keyof typeof CategoryColors;
-  const categoryColor = categoryColorKey
-    ? CategoryColors[categoryColorKey]
-    : { icon: colors.textSecondary, bg: { [theme]: colors.cardBackground } };
+  const categoryColorKey = expense.category?.color_key;
+  const fallbackColor = {
+    icon: colors.textSecondary,
+    bg: {
+      light: colors.cardBackground,
+      dark: colors.cardBackground,
+    },
+  };
+  const categoryColor =
+    categoryColorKey && categoryColorKey in CategoryColors
+      ? CategoryColors[categoryColorKey as keyof typeof CategoryColors]
+      : fallbackColor;
 
   const iconColor = categoryColor.icon;
   const iconBgColor = categoryColor.bg[theme];
 
   // Format date
-  const expenseDate = new Date(expense.expense_date);
+  const expenseDate = parseLocalDateString(expense.expense_date);
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);

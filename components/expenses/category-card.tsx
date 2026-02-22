@@ -23,9 +23,9 @@ export function CategoryCard({
   const theme = colorScheme === 'light' ? 'light' : 'dark';
   const colors = AppColors[theme];
 
-  const categoryColor = CategoryColors[colorKey];
-  const iconColor = categoryColor.icon;
-  const iconBgColor = categoryColor.bg[theme];
+  const categoryColor = colorKey in CategoryColors ? CategoryColors[colorKey] : null;
+  const iconColor = categoryColor?.icon ?? colors.textSecondary;
+  const iconBgColor = categoryColor?.bg[theme] ?? colors.cardBackground;
 
   return (
     <Pressable

@@ -5,10 +5,14 @@ import { DatePickerButton } from '@/components/expenses/date-picker-button';
 import { NoteInput } from '@/components/expenses/note-input';
 import { AppColors, type AppTheme } from '@/constants/app-colors';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useCategories, useCreateExpense } from '@/hooks/use-expenses';
+import { useCategories, useCreateExpense, useUpdateExpense } from '@/hooks/use-expenses';
 import { useReceiptPicker } from '@/hooks/use-receipt';
 import { ExpensesService } from '@/services/expenses-service';
+import { toLocalDateString } from '@/utils/date';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useQueryClient } from '@tanstack/react-query';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -18,20 +22,36 @@ export default function AddExpenseScreen() {
   const theme: AppTheme = colorScheme === 'light' ? 'light' : 'dark';
   const colors = AppColors[theme];
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const headerPressBackground =
+    colorScheme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.1)';
+  const headerBorderColor = colorScheme === 'light' ? '#e5e7eb' : '#1f2937';
+  const headerBlurIntensity = colorScheme === 'light' ? 24 : 32;
+  const headerBackground = `${colors.background}CC`;
+  const bottomFadeColors: [string, string] = [
+    colors.background,
+    `${colors.background}00`,
+  ];
 
   // Form state
   const [amount, setAmount] = useState(0);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [date, setDate] = useState(new Date());
   const [note, setNote] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   // Hooks
   const { data: categories = [], isLoading: loadingCategories } = useCategories();
-  const { mutate: createExpense, isPending } = useCreateExpense();
-  const { imageUri, showOptions, clearImage, isLoading: uploadingImage } =
+  const { mutateAsync: createExpense, isPending } = useCreateExpense();
+  const { mutateAsync: updateExpense } = useUpdateExpense();
+  const { imageUri, showOptions, clearImage, isLoading: isPickingReceipt } =
     useReceiptPicker();
 
   const handleSave = async () => {
+    if (isSaving || isPending) {
+      return;
+    }
+
     // Validation
     if (amount <= 0) {
       Alert.alert('Error', 'El monto debe ser mayor a 0');
@@ -43,58 +63,58 @@ export default function AddExpenseScreen() {
       return;
     }
 
+    setIsSaving(true);
+    let createdExpenseId: string | null = null;
+    let receiptPath: string | null = null;
+
     try {
-      let receiptUrl: string | null = null;
+      const createdExpense = await createExpense({
+        category_id: categoryId,
+        amount,
+        description: note || null,
+        expense_date: toLocalDateString(date),
+        receipt_url: null,
+      });
+      createdExpenseId = createdExpense.id;
 
-      // Upload receipt if exists
       if (imageUri) {
-        // Create expense first to get ID
-        const tempExpense = await new Promise<{
-          id: string;
-          receipt_url: string | null;
-        }>((resolve, reject) => {
-          createExpense(
-            {
-              category_id: categoryId,
-              amount,
-              description: note || null,
-              expense_date: date.toISOString().split('T')[0],
-              receipt_url: null,
-            },
-            {
-              onSuccess: (data) => resolve(data),
-              onError: (error) => reject(error),
-            }
-          );
-        });
-
-        // Upload receipt
-        receiptUrl = await ExpensesService.uploadReceipt(
-          tempExpense.id,
+        receiptPath = await ExpensesService.uploadReceipt(
+          createdExpense.id,
           imageUri
         );
-
-        // Update expense with receipt URL
-        await ExpensesService.updateExpense(tempExpense.id, { receipt_url: receiptUrl });
-        
-        router.back();
-      } else {
-        // No receipt, just create expense
-        createExpense(
-          {
-            category_id: categoryId,
-            amount,
-            description: note || null,
-            expense_date: date.toISOString().split('T')[0],
-            receipt_url: null,
-          },
-          {
-            onSuccess: () => router.back(),
-          }
-        );
+        await updateExpense({
+          id: createdExpense.id,
+          updates: { receipt_url: receiptPath },
+        });
       }
+
+      router.back();
     } catch (error) {
+      if (__DEV__) {
+        console.warn('[expenses] save failed', error);
+      }
+
+      if (createdExpenseId) {
+        try {
+          if (receiptPath) {
+            await ExpensesService.deleteReceipt(receiptPath);
+          }
+          await ExpensesService.deleteExpense(createdExpenseId);
+          queryClient.invalidateQueries({ queryKey: ['expenses'] });
+          queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
+          queryClient.invalidateQueries({ queryKey: ['monthly-summary'] });
+          queryClient.invalidateQueries({ queryKey: ['weekly-totals'] });
+          queryClient.removeQueries({ queryKey: ['expense', createdExpenseId] });
+        } catch (cleanupError) {
+          if (__DEV__) {
+            console.warn('[expenses] cleanup failed', cleanupError);
+          }
+        }
+      }
+
       Alert.alert('Error', 'No se pudo guardar el gasto');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -103,20 +123,22 @@ export default function AddExpenseScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* Header */}
-      <View
+      <BlurView
+        intensity={headerBlurIntensity}
+        tint={theme === 'light' ? 'light' : 'dark'}
         style={[
           styles.header,
           {
-            backgroundColor: colors.surface + 'E6',
-            borderBottomColor: colors.cardBorder,
+            backgroundColor: headerBackground,
+            borderBottomColor: headerBorderColor,
           },
         ]}
       >
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [
-            styles.headerButton,
-            pressed && { opacity: 0.5 },
+            styles.iconButton,
+            pressed && { backgroundColor: headerPressBackground },
           ]}
         >
           <MaterialIcons
@@ -132,24 +154,24 @@ export default function AddExpenseScreen() {
 
         <Pressable
           onPress={handleSave}
-          disabled={isPending}
+          disabled={isSaving || isPending}
           style={({ pressed }) => [
-            styles.headerButton,
-            pressed && { opacity: 0.5 },
+            styles.textButton,
+            pressed && { opacity: 0.6 },
           ]}
         >
           <Text
             style={[
               styles.saveButton,
               {
-                color: isPending ? colors.textSecondary : colors.primary,
+                color: isSaving || isPending ? colors.textSecondary : colors.primary,
               },
             ]}
           >
             Guardar
           </Text>
         </Pressable>
-      </View>
+      </BlurView>
 
       {/* Content */}
       <ScrollView
@@ -177,35 +199,33 @@ export default function AddExpenseScreen() {
               imageUri={imageUri}
               onPickImage={showOptions}
               onRemoveImage={clearImage}
-              isUploading={uploadingImage}
+              isUploading={isPickingReceipt || (isSaving && !!imageUri)}
             />
           </View>
         </View>
       </ScrollView>
 
       {/* Bottom CTA */}
-      <View
-        style={[
-          styles.bottomContainer,
-          {
-            backgroundColor: colors.background,
-          },
-        ]}
+      <LinearGradient
+        colors={bottomFadeColors}
+        start={{ x: 0, y: 1 }}
+        end={{ x: 0, y: 0 }}
+        style={styles.bottomContainer}
       >
         <Pressable
           onPress={handleSave}
-          disabled={isPending}
+          disabled={isSaving || isPending}
           style={({ pressed }) => [
             styles.ctaButton,
             {
-              backgroundColor: isPending
+              backgroundColor: isSaving || isPending
                 ? colors.textSecondary
                 : colors.primary,
             },
-            pressed && !isPending && { opacity: 0.9 },
+            pressed && !(isSaving || isPending) && { opacity: 0.9, transform: [{ scale: 0.98 }] },
           ]}
         >
-          {isPending ? (
+          {isSaving || isPending ? (
             <Text style={styles.ctaText}>Guardando...</Text>
           ) : (
             <>
@@ -214,7 +234,7 @@ export default function AddExpenseScreen() {
             </>
           )}
         </Pressable>
-      </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -231,32 +251,43 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  headerButton: {
-    width: 48,
+  iconButton: {
+    width: 40,
     height: 40,
+    marginLeft: -4,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  textButton: {
+    minWidth: 56,
+    height: 40,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   headerTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   saveButton: {
     fontSize: 16,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: 120,
   },
   detailsSection: {
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 16,
     gap: 12,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
+    letterSpacing: -0.2,
   },
   detailsContent: {
     gap: 16,
@@ -277,10 +308,10 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 16,
     shadowColor: '#137fec',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    elevation: 9,
   },
   ctaText: {
     color: '#FFFFFF',

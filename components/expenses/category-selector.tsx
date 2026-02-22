@@ -52,15 +52,17 @@ export function CategorySelector({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: 8,
   },
   title: {
     fontSize: 18,
     fontWeight: '700',
+    letterSpacing: -0.2,
     paddingHorizontal: 16,
   },
   scrollContent: {
     paddingHorizontal: 16,
+    paddingBottom: 8,
     gap: 12,
   },
   loadingContainer: {

@@ -5,20 +5,29 @@ import { StyleSheet, Text, View } from 'react-native';
 type WeeklyBarChartProps = {
   data: number[];
   highlightedIndex: number;
+  labels?: string[];
 };
 
-export function WeeklyBarChart({ data, highlightedIndex }: WeeklyBarChartProps) {
+export function WeeklyBarChart({
+  data,
+  highlightedIndex,
+  labels,
+}: WeeklyBarChartProps) {
   const colorScheme = useColorScheme();
   const colors = AppColors[colorScheme === 'light' ? 'light' : 'dark'];
 
   const maxValue = Math.max(...data, 1);
+  const resolvedLabels =
+    labels && labels.length === data.length
+      ? labels
+      : data.map((_, index) => `Sem ${index + 1}`);
 
   return (
     <View style={styles.container}>
       <View style={styles.chart}>
         {data.map((value, index) => {
           const heightPercentage = (value / maxValue) * 100;
-          const isHighlighted = index === highlightedIndex;
+          const isHighlighted = highlightedIndex >= 0 && index === highlightedIndex;
 
           return (
             <View key={index} style={styles.barWrapper}>
@@ -47,7 +56,7 @@ export function WeeklyBarChart({ data, highlightedIndex }: WeeklyBarChartProps) 
       </View>
 
       <View style={styles.labels}>
-        {['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4'].map((label, index) => (
+        {resolvedLabels.map((label, index) => (
           <Text key={index} style={[styles.label, { color: colors.textSecondary }]}>
             {label}
           </Text>

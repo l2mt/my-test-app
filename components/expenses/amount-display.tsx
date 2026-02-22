@@ -42,6 +42,7 @@ export function AmountDisplay({ value, onChange }: AmountDisplayProps) {
           keyboardType="decimal-pad"
           placeholder="0.00"
           placeholderTextColor={colors.textSecondary + '40'}
+          selectionColor={colors.primary}
           selectTextOnFocus
         />
       </View>
@@ -52,15 +53,16 @@ export function AmountDisplay({ value, onChange }: AmountDisplayProps) {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingTop: 40,
+    paddingBottom: 24,
     paddingHorizontal: 16,
   },
   label: {
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 1.5,
-    marginBottom: 12,
+    letterSpacing: 1.6,
+    marginBottom: 8,
   },
   inputContainer: {
     flexDirection: 'row',

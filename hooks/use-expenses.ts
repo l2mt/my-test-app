@@ -1,4 +1,5 @@
 import { ExpensesService } from '@/services/expenses-service';
+import { getMonthKey } from '@/utils/date';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export function useCategories() {
@@ -15,16 +16,34 @@ export function useRecentExpenses(limit = 5) {
   });
 }
 
-export function useMonthlySummary(month: Date) {
+export function useExpense(expenseId?: string | null) {
   return useQuery({
-    queryKey: ['monthly-summary', month.toISOString()],
+    queryKey: ['expense', expenseId],
+    queryFn: () => ExpensesService.getExpenseById(expenseId ?? ''),
+    enabled: !!expenseId,
+  });
+}
+
+export function useReceiptUrl(receiptRef?: string | null) {
+  return useQuery({
+    queryKey: ['receipt-url', receiptRef],
+    queryFn: () => ExpensesService.getReceiptUrl(receiptRef ?? ''),
+    enabled: !!receiptRef,
+  });
+}
+
+export function useMonthlySummary(month: Date) {
+  const monthKey = getMonthKey(month);
+  return useQuery({
+    queryKey: ['monthly-summary', monthKey],
     queryFn: () => ExpensesService.getMonthlyCategoryTotals(month),
   });
 }
 
 export function useWeeklyTotals(month: Date) {
+  const monthKey = getMonthKey(month);
   return useQuery({
-    queryKey: ['weekly-totals', month.toISOString()],
+    queryKey: ['weekly-totals', monthKey],
     queryFn: () => ExpensesService.getWeeklyTotals(month),
   });
 }
@@ -33,11 +52,14 @@ export function useCreateExpense() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ExpensesService.createExpense,
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
       queryClient.invalidateQueries({ queryKey: ['monthly-summary'] });
       queryClient.invalidateQueries({ queryKey: ['weekly-totals'] });
+      if (data?.id) {
+        queryClient.invalidateQueries({ queryKey: ['expense', data.id] });
+      }
     },
   });
 }
@@ -47,11 +69,14 @@ export function useUpdateExpense() {
   return useMutation({
     mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof ExpensesService.updateExpense>[1] }) =>
       ExpensesService.updateExpense(id, updates),
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
       queryClient.invalidateQueries({ queryKey: ['monthly-summary'] });
       queryClient.invalidateQueries({ queryKey: ['weekly-totals'] });
+      if (data?.id) {
+        queryClient.invalidateQueries({ queryKey: ['expense', data.id] });
+      }
     },
   });
 }
@@ -60,11 +85,14 @@ export function useDeleteExpense() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ExpensesService.deleteExpense,
-    onSuccess: () => {
+    onSuccess: (_data, expenseId) => {
       queryClient.invalidateQueries({ queryKey: ['expenses'] });
       queryClient.invalidateQueries({ queryKey: ['recent-expenses'] });
       queryClient.invalidateQueries({ queryKey: ['monthly-summary'] });
       queryClient.invalidateQueries({ queryKey: ['weekly-totals'] });
+      if (expenseId) {
+        queryClient.removeQueries({ queryKey: ['expense', expenseId] });
+      }
     },
   });
 }

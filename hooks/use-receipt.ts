@@ -17,7 +17,12 @@ export function useReceiptPicker() {
       });
 
       if (!result.canceled) {
-        setImageUri(result.assets[0].uri);
+        const selectedUri = result.assets?.[0]?.uri;
+        if (selectedUri) {
+          setImageUri(selectedUri);
+        } else {
+          Alert.alert('Error', 'No se pudo seleccionar la imagen');
+        }
       }
     } catch (error) {
       Alert.alert('Error', 'No se pudo seleccionar la imagen');
@@ -45,7 +50,12 @@ export function useReceiptPicker() {
       });
 
       if (!result.canceled) {
-        setImageUri(result.assets[0].uri);
+        const selectedUri = result.assets?.[0]?.uri;
+        if (selectedUri) {
+          setImageUri(selectedUri);
+        } else {
+          Alert.alert('Error', 'No se pudo tomar la foto');
+        }
       }
     } catch (error) {
       Alert.alert('Error', 'No se pudo tomar la foto');

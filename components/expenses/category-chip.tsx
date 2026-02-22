@@ -19,6 +19,9 @@ export function CategoryChip({
 }: CategoryChipProps) {
   const colorScheme = useColorScheme();
   const colors = AppColors[colorScheme === 'light' ? 'light' : 'dark'];
+  const inactiveBackground = colorScheme === 'light' ? '#e5e7eb' : '#1c2630';
+  const inactiveTextColor = colorScheme === 'light' ? '#374151' : '#cbd5e1';
+  const inactiveIconColor = colorScheme === 'light' ? '#6b7280' : '#94a3b8';
 
   return (
     <Pressable
@@ -28,27 +31,34 @@ export function CategoryChip({
         isSelected
           ? {
               backgroundColor: colors.primary,
+              borderColor: colors.primary,
+              borderWidth: 2,
               shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 8,
+              shadowOffset: { width: 0, height: 6 },
+              shadowOpacity: 0.25,
+              shadowRadius: 10,
+              elevation: 6,
             }
           : {
-              backgroundColor: colorScheme === 'light' ? '#e5e7eb' : colors.cardBackground,
+              backgroundColor: inactiveBackground,
+              borderColor: 'transparent',
+              borderWidth: 0,
             },
-        pressed && { opacity: 0.8 },
+        pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
       ]}
     >
       <MaterialIcons
         name={iconName}
         size={18}
-        color={isSelected ? '#FFFFFF' : colors.textSecondary}
+        color={isSelected ? '#FFFFFF' : inactiveIconColor}
       />
       <Text
         style={[
           styles.label,
-          { color: isSelected ? '#FFFFFF' : colors.textPrimary },
+          {
+            color: isSelected ? '#FFFFFF' : inactiveTextColor,
+            fontWeight: isSelected ? '700' : '500',
+          },
         ]}
       >
         {label}

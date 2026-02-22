@@ -10,6 +10,7 @@ type MonthlySummaryCardProps = {
   percentChange?: number;
   weeklyData?: number[];
   currentWeekIndex?: number;
+  weeklyLabels?: string[];
   isLoading?: boolean;
 };
 
@@ -19,6 +20,7 @@ export function MonthlySummaryCard({
   percentChange = 0,
   weeklyData = [0, 0, 0, 0],
   currentWeekIndex = Math.floor((new Date().getDate() - 1) / 7),
+  weeklyLabels,
   isLoading = false,
 }: MonthlySummaryCardProps) {
   const colorScheme = useColorScheme();
@@ -71,7 +73,11 @@ export function MonthlySummaryCard({
           </View>
 
           <View style={styles.chartContainer}>
-            <WeeklyBarChart data={weeklyData} highlightedIndex={currentWeekIndex} />
+            <WeeklyBarChart
+              data={weeklyData}
+              highlightedIndex={currentWeekIndex}
+              labels={weeklyLabels}
+            />
           </View>
         </>
       )}

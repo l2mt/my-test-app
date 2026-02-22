@@ -11,6 +11,7 @@ export default function PersonalExpensesLayout() {
           headerShown: false,
         }}
       />
+      <Stack.Screen name="[expenseId]" options={{ headerShown: false }} />
     </Stack>
   );
 }

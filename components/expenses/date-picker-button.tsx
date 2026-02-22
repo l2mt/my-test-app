@@ -14,6 +14,8 @@ export function DatePickerButton({ value, onChange }: DatePickerButtonProps) {
   const colorScheme = useColorScheme();
   const colors = AppColors[colorScheme === 'light' ? 'light' : 'dark'];
   const [showPicker, setShowPicker] = useState(false);
+  const cardBackground = colorScheme === 'light' ? colors.cardBackground : '#1c2630';
+  const softBorderColor = colorScheme === 'light' ? '#e5e7eb' : '#1f2937';
 
   const formatDate = (date: Date) => {
     const today = new Date();
@@ -50,10 +52,10 @@ export function DatePickerButton({ value, onChange }: DatePickerButtonProps) {
         style={({ pressed }) => [
           styles.container,
           {
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.cardBorder,
+            backgroundColor: cardBackground,
+            borderColor: softBorderColor,
           },
-          pressed && { opacity: 0.7 },
+          pressed && { borderColor: colors.primary + '80', opacity: 0.9 },
         ]}
       >
         <View style={styles.content}>
@@ -96,6 +98,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
   content: {
     flexDirection: 'row',
@@ -113,10 +120,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
   value: {
     fontSize: 16,

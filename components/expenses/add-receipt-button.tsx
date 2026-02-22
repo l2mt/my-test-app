@@ -19,6 +19,8 @@ export function AddReceiptButton({
 }: AddReceiptButtonProps) {
   const colorScheme = useColorScheme();
   const colors = AppColors[colorScheme === 'light' ? 'light' : 'dark'];
+  const softBorderColor = colorScheme === 'light' ? '#d1d5db' : '#374151';
+  const inactiveTextColor = colorScheme === 'light' ? '#6b7280' : '#94a3b8';
 
   if (imageUri) {
     return (
@@ -47,19 +49,28 @@ export function AddReceiptButton({
       style={({ pressed }) => [
         styles.container,
         {
-          borderColor: colors.cardBorder,
-          backgroundColor: pressed ? colors.primary + '05' : 'transparent',
+          borderColor: pressed ? colors.primary : softBorderColor,
+          backgroundColor: pressed ? colors.primary + '0D' : 'transparent',
         },
       ]}
     >
-      <MaterialIcons
-        name="add-a-photo"
-        size={32}
-        color={colors.textSecondary}
-      />
-      <Text style={[styles.label, { color: colors.textSecondary }]}>
-        Añadir Recibo
-      </Text>
+      {({ pressed }) => (
+        <View style={styles.content}>
+          <MaterialIcons
+            name="add-a-photo"
+            size={32}
+            color={pressed ? colors.primary : inactiveTextColor}
+          />
+          <Text
+            style={[
+              styles.label,
+              { color: pressed ? colors.primary : inactiveTextColor },
+            ]}
+          >
+            Añadir Recibo
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -69,21 +80,25 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 16,
     borderRadius: 16,
     borderWidth: 2,
     borderStyle: 'dashed',
+  },
+  content: {
+    alignItems: 'center',
     gap: 8,
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   imageContainer: {
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
     height: 200,
+    width: '100%',
   },
   image: {
     width: '100%',

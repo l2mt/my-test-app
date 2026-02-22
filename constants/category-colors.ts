@@ -31,6 +31,10 @@ export const CategoryColors = {
     icon: '#8b5cf6',
     bg: { light: '#f5f3ff', dark: 'rgba(139,92,246,0.1)' },
   },
+  other: {
+    icon: '#64748b',
+    bg: { light: '#f1f5f9', dark: 'rgba(148,163,184,0.12)' },
+  },
 } as const;
 
 export type CategoryColorKey = keyof typeof CategoryColors;

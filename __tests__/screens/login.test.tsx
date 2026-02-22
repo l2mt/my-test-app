@@ -9,8 +9,15 @@ jest.mock('@/context/auth-context', () => ({
   }),
 }));
 
+const mockRouter = {
+  replace: jest.fn(),
+  push: jest.fn(),
+  back: jest.fn(),
+};
+
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
+  useRouter: () => mockRouter,
 }));
 
 describe('LoginScreen', () => {

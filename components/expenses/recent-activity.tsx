@@ -6,12 +6,14 @@ import { TransactionItem } from './transaction-item';
 
 type RecentActivityProps = {
   expenses: Expense[];
+  onExpensePress?: (expense: Expense) => void;
   onSeeAllPress?: () => void;
   isLoading?: boolean;
 };
 
 export function RecentActivity({
   expenses = [],
+  onExpensePress,
   onSeeAllPress,
   isLoading = false,
 }: RecentActivityProps) {
@@ -44,7 +46,11 @@ export function RecentActivity({
       ) : (
         <View style={styles.list}>
           {expenses.map((expense) => (
-            <TransactionItem key={expense.id} expense={expense} />
+            <TransactionItem
+              key={expense.id}
+              expense={expense}
+              onPress={onExpensePress ? () => onExpensePress(expense) : undefined}
+            />
           ))}
         </View>
       )}
